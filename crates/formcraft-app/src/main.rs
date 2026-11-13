@@ -4,10 +4,11 @@
 use craft_biz::bus::Bus;
 use craft_biz_ui::bookend::{self, Bar, Spec};
 use craft_biz_ui::menu::Item;
+use craft_biz_ui::theme::{self, tokens};
 use eframe::egui::{self, Color32, RichText};
-use formcraft_core::{dispatch, Command, Confinement, Ctx};
+use formcraft_core::{dispatch, Command, Confinement, Ctx, NewResponse};
 use formcraft_store::Store;
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +30,10 @@ struct FormCraftApp {
     bar: Bar,
     dark: bool,
     zoom: f32,
+    form_id: String,
+    form_title: String,
+    form_desc: String,
+    export_csv: Option<String>,
 }
 
 impl FormCraftApp {
@@ -44,6 +49,10 @@ impl FormCraftApp {
             bar: Bar::new(),
             dark: true,
             zoom: 1.0,
+            form_id: String::new(),
+            form_title: String::new(),
+            form_desc: String::new(),
+            export_csv: None,
         };
         app.reload();
         app
@@ -95,7 +104,10 @@ impl FormCraftApp {
             docs: &docs,
             dark: self.dark,
             zoom: self.zoom,
-            file: vec![Item::action("Refresh", "app.refresh")],
+            file: vec![
+                Item::action("Load Northwind sample", "app.sample"),
+                Item::action("Refresh", "app.refresh"),
+            ],
             view: vec![
                 Item::action("Forms", "view.forms").checked(self.view == View::Forms),
                 Item::action("Responses", "view.responses").checked(self.view == View::Responses),
@@ -113,6 +125,7 @@ impl FormCraftApp {
         }
         match change.action.as_deref() {
             Some("app.refresh") => self.reload(),
+            Some("app.sample") => self.load_sample(),
             Some("view.forms") => self.view = View::Forms,
             Some("view.responses") => self.view = View::Responses,
             Some("view.nps") => self.view = View::NpsAnalytics,
@@ -120,10 +133,143 @@ impl FormCraftApp {
             _ => {}
         }
     }
+
+    fn define_form(&mut self) {
+        let id = self.form_id.trim().to_string();
+        let title = self.form_title.trim().to_string();
+        if id.is_empty() || title.is_empty() {
+            self.status_msg = "Form id and title are required.".into();
+            return;
+        }
+        let schema = json!({
+            "nps": {"type": "integer", "minimum": 0, "maximum": 10},
+            "comment": {"type": "string"}
+        });
+        match dispatch(
+            &Command::FormDefine {
+                id: id.clone(),
+                title,
+                description: self.form_desc.trim().to_string(),
+                schema,
+            },
+            &mut self.ctx,
+        ) {
+            Ok(_) => {
+                self.status_msg = format!("Form {id} saved.");
+                self.selected_form = Some(id);
+                self.form_id.clear();
+                self.form_title.clear();
+                self.form_desc.clear();
+                self.reload();
+            }
+            Err(e) => self.status_msg = e,
+        }
+    }
+
+    fn load_sample(&mut self) {
+        if self.forms_list.is_empty() {
+            let schema = json!({
+                "nps": {"type": "integer", "minimum": 0, "maximum": 10},
+                "comment": {"type": "string"}
+            });
+            if let Err(e) = dispatch(
+                &Command::FormDefine {
+                    id: "NW-NPS".into(),
+                    title: "Northwind customer pulse (DEMO)".into(),
+                    description: "DEMO. Northwind Traders sample. Not a real survey.".into(),
+                    schema,
+                },
+                &mut self.ctx,
+            ) {
+                self.status_msg = e;
+                return;
+            }
+            self.selected_form = Some("NW-NPS".into());
+            self.reload();
+        }
+        let Some(fid) = self.selected_form.clone() else {
+            self.status_msg = "Select a form first.".into();
+            return;
+        };
+        if !self.responses_list.is_empty() {
+            self.status_msg = "Sample load only fills a form that has no responses yet.".into();
+            return;
+        }
+        let responses = vec![
+            sample("DEMO-ALFKI", 9, "DEMO. Alfreds Futterkiste. Fast delivery."),
+            sample(
+                "DEMO-ANATR",
+                7,
+                "DEMO. Ana Trujillo. Fine, nothing special.",
+            ),
+            sample(
+                "DEMO-CENTC",
+                3,
+                "DEMO. Centro comercial. The crate arrived damaged.",
+            ),
+        ];
+        match dispatch(
+            &Command::ResponsesImport {
+                form_id: fid.clone(),
+                responses,
+            },
+            &mut self.ctx,
+        ) {
+            Ok(_) => {
+                self.status_msg = format!("Loaded 3 labelled DEMO responses into {fid}.");
+                self.reload();
+            }
+            Err(e) => self.status_msg = e,
+        }
+    }
+
+    fn export_responses(&mut self) {
+        let Some(fid) = self.selected_form.clone() else {
+            self.status_msg = "Select a form first.".into();
+            return;
+        };
+        let mut csv = String::from("id,account,nps,sentiment,submitted_at,answers\n");
+        for r in &self.responses_list {
+            let id = r.get("id").and_then(|v| v.as_i64()).unwrap_or(0);
+            let account = csv_cell(r.get("account_id").and_then(|v| v.as_str()).unwrap_or(""));
+            let nps = r
+                .get("nps_score")
+                .and_then(|v| v.as_i64())
+                .map(|n| n.to_string())
+                .unwrap_or_default();
+            let sent = r
+                .get("sentiment")
+                .and_then(|v| v.as_f64())
+                .map(|n| format!("{n:.2}"))
+                .unwrap_or_default();
+            let when = csv_cell(r.get("submitted_at").and_then(|v| v.as_str()).unwrap_or(""));
+            let answers = csv_cell(&r.get("answers").map(|v| v.to_string()).unwrap_or_default());
+            csv.push_str(&format!("{id},{account},{nps},{sent},{when},{answers}\n"));
+        }
+        self.status_msg = format!("CSV for {fid} is below. Nothing was uploaded.");
+        self.export_csv = Some(csv);
+    }
+}
+
+fn csv_cell(value: &str) -> String {
+    if value.contains([',', '"', '\n']) {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
+    }
+}
+
+fn sample(account: &str, nps: i64, comment: &str) -> NewResponse {
+    NewResponse {
+        account_id: Some(account.to_string()),
+        answers: json!({ "comment": comment }),
+        nps_score: Some(nps),
+    }
 }
 
 impl eframe::App for FormCraftApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        theme::apply(ui.ctx(), self.dark);
         self.paint_menu(ui);
         ui.horizontal(|ui| {
             ui.heading(
@@ -160,6 +306,15 @@ impl eframe::App for FormCraftApp {
             if ui.button("🔄 Refresh").clicked() {
                 self.reload();
             }
+            let theme_label = if self.dark {
+                "Light theme"
+            } else {
+                "Dark theme"
+            };
+            if ui.button(theme_label).clicked() {
+                self.dark = !self.dark;
+                theme::apply(ui.ctx(), self.dark);
+            }
             ui.label(
                 RichText::new(&self.status_msg)
                     .monospace()
@@ -188,6 +343,22 @@ impl eframe::App for FormCraftApp {
                     self.reload();
                 }
                 ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    ui.label("Id");
+                    ui.add(egui::TextEdit::singleline(&mut self.form_id).desired_width(90.0));
+                    ui.label("Title");
+                    ui.add(egui::TextEdit::singleline(&mut self.form_title).desired_width(180.0));
+                    ui.label("Description");
+                    ui.add(egui::TextEdit::singleline(&mut self.form_desc).desired_width(220.0));
+                    if ui.button("Create form").clicked() {
+                        self.define_form();
+                    }
+                    if ui.button("Load Northwind sample").clicked() {
+                        self.load_sample();
+                    }
+                });
+                ui.label(RichText::new("An NPS form stores a 0-10 score and a comment. Sample answers are labelled DEMO.").color(tokens(self.dark).text_weak));
+                ui.add_space(8.0);
                 egui::Grid::new("forms_table")
                     .striped(true)
                     .spacing([16.0, 8.0])
@@ -213,6 +384,16 @@ impl eframe::App for FormCraftApp {
                     "Responses for {}",
                     self.selected_form.as_deref().unwrap_or("none")
                 ));
+                if ui.button("Export responses CSV").clicked() {
+                    self.export_responses();
+                }
+                if let Some(csv) = &self.export_csv {
+                    egui::ScrollArea::vertical()
+                        .max_height(120.0)
+                        .show(ui, |ui| {
+                            ui.code(csv);
+                        });
+                }
                 egui::Grid::new("responses_grid")
                     .striped(true)
                     .spacing([14.0, 6.0])
