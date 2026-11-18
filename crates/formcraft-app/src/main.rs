@@ -29,6 +29,7 @@ struct FormCraftApp {
     status_msg: String,
     bar: Bar,
     dark: bool,
+    lang_de: bool,
     zoom: f32,
     form_id: String,
     form_title: String,
@@ -48,6 +49,7 @@ impl FormCraftApp {
             status_msg: "Ready".to_string(),
             bar: Bar::new(),
             dark: true,
+            lang_de: false,
             zoom: 1.0,
             form_id: String::new(),
             form_title: String::new(),
@@ -104,15 +106,28 @@ impl FormCraftApp {
             docs: &docs,
             dark: self.dark,
             zoom: self.zoom,
+            lang_de: self.lang_de,
             file: vec![
-                Item::action("Load Northwind sample", "app.sample"),
-                Item::action("Refresh", "app.refresh"),
+                Item::action(
+                    bookend::t(self.lang_de, "Northwind-Beispiel laden", "Load Northwind sample"),
+                    "app.sample",
+                ),
+                Item::action(bookend::t(self.lang_de, "Aktualisieren", "Refresh"), "app.refresh"),
             ],
             view: vec![
-                Item::action("Forms", "view.forms").checked(self.view == View::Forms),
-                Item::action("Responses", "view.responses").checked(self.view == View::Responses),
+                Item::action(bookend::t(self.lang_de, "Formulare", "Forms"), "view.forms")
+                    .checked(self.view == View::Forms),
+                Item::action(
+                    bookend::t(self.lang_de, "Antworten", "Responses"),
+                    "view.responses",
+                )
+                .checked(self.view == View::Responses),
                 Item::action("NPS", "view.nps").checked(self.view == View::NpsAnalytics),
-                Item::action("Bus signals", "view.bus").checked(self.view == View::BusSignals),
+                Item::action(
+                    bookend::t(self.lang_de, "Bus-Signale", "Bus signals"),
+                    "view.bus",
+                )
+                .checked(self.view == View::BusSignals),
             ],
             middle: Vec::new(),
         };
@@ -122,6 +137,9 @@ impl FormCraftApp {
         }
         if let Some(zoom) = change.zoom {
             self.zoom = zoom;
+        }
+        if let Some(lang_de) = change.lang_de {
+            self.lang_de = lang_de;
         }
         match change.action.as_deref() {
             Some("app.refresh") => self.reload(),
@@ -279,37 +297,49 @@ impl eframe::App for FormCraftApp {
             );
             ui.separator();
             if ui
-                .selectable_label(self.view == View::Forms, "📝 Forms")
+                .selectable_label(self.view == View::Forms, bookend::t(self.lang_de, "📝 Formulare", "📝 Forms"))
                 .clicked()
             {
                 self.view = View::Forms;
             }
             if ui
-                .selectable_label(self.view == View::Responses, "📥 Responses")
+                .selectable_label(
+                    self.view == View::Responses,
+                    bookend::t(self.lang_de, "📥 Antworten", "📥 Responses"),
+                )
                 .clicked()
             {
                 self.view = View::Responses;
             }
             if ui
-                .selectable_label(self.view == View::NpsAnalytics, "📊 NPS Analytics")
+                .selectable_label(
+                    self.view == View::NpsAnalytics,
+                    bookend::t(self.lang_de, "📊 NPS-Auswertung", "📊 NPS Analytics"),
+                )
                 .clicked()
             {
                 self.view = View::NpsAnalytics;
             }
             if ui
-                .selectable_label(self.view == View::BusSignals, "⚡ Bus Signals")
+                .selectable_label(
+                    self.view == View::BusSignals,
+                    bookend::t(self.lang_de, "⚡ Bus-Signale", "⚡ Bus Signals"),
+                )
                 .clicked()
             {
                 self.view = View::BusSignals;
             }
             ui.separator();
-            if ui.button("🔄 Refresh").clicked() {
+            if ui
+                .button(bookend::t(self.lang_de, "🔄 Aktualisieren", "🔄 Refresh"))
+                .clicked()
+            {
                 self.reload();
             }
             let theme_label = if self.dark {
-                "Light theme"
+                bookend::t(self.lang_de, "Helles Thema", "Light theme")
             } else {
-                "Dark theme"
+                bookend::t(self.lang_de, "Dunkles Thema", "Dark theme")
             };
             if ui.button(theme_label).clicked() {
                 self.dark = !self.dark;
@@ -381,10 +411,22 @@ impl eframe::App for FormCraftApp {
             }
             View::Responses => {
                 ui.heading(format!(
-                    "Responses for {}",
-                    self.selected_form.as_deref().unwrap_or("none")
+                    "{} {}",
+                    bookend::t(self.lang_de, "Antworten für", "Responses for"),
+                    self.selected_form.as_deref().unwrap_or(bookend::t(
+                        self.lang_de,
+                        "keines",
+                        "none"
+                    ))
                 ));
-                if ui.button("Export responses CSV").clicked() {
+                if ui
+                    .button(bookend::t(
+                        self.lang_de,
+                        "Antworten als CSV exportieren",
+                        "Export responses CSV",
+                    ))
+                    .clicked()
+                {
                     self.export_responses();
                 }
                 if let Some(csv) = &self.export_csv {
@@ -427,8 +469,13 @@ impl eframe::App for FormCraftApp {
             }
             View::NpsAnalytics => {
                 ui.heading(format!(
-                    "NPS & Sentiment Scorecard: {}",
-                    self.selected_form.as_deref().unwrap_or("none")
+                    "{} {}",
+                    bookend::t(self.lang_de, "NPS-Auswertung:", "NPS & Sentiment Scorecard:"),
+                    self.selected_form.as_deref().unwrap_or(bookend::t(
+                        self.lang_de,
+                        "keines",
+                        "none"
+                    ))
                 ));
                 if let Some(ref report) = self.nps_summary {
                     let total = report
@@ -475,13 +522,28 @@ impl eframe::App for FormCraftApp {
                         }
                     }
                 } else {
-                    ui.label("No responses available for this form.");
+                    ui.label(bookend::t(
+                        self.lang_de,
+                        "Keine Antworten für dieses Formular.",
+                        "No responses available for this form.",
+                    ));
                 }
             }
             View::BusSignals => {
-                ui.heading("FormCraft Bus Dock");
-                ui.label("Events emitted: `signal.negative` -> `gaincraft`");
-                if ui.button("Drain FormCraft Inbox").clicked() {
+                ui.heading(bookend::t(self.lang_de, "FormCraft Bus-Dock", "FormCraft Bus Dock"));
+                ui.label(bookend::t(
+                    self.lang_de,
+                    "Ereignisse: `signal.negative` -> `gaincraft`",
+                    "Events emitted: `signal.negative` -> `gaincraft`",
+                ));
+                if ui
+                    .button(bookend::t(
+                        self.lang_de,
+                        "FormCraft-Eingang abholen",
+                        "Drain FormCraft Inbox",
+                    ))
+                    .clicked()
+                {
                     let _ = dispatch(&Command::InboxDrain, &mut self.ctx);
                     self.status_msg = "Inbox drained".to_string();
                 }
