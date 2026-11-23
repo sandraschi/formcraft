@@ -4,7 +4,7 @@
 
 Pure-Rust ArtCraft 3-tier workspace:
 - **L1 `crates/formcraft-core` & `crates/formcraft-store`**: SQLite WAL store, sentiment evaluation, NPS calculations, and bus integration.
-- **L2 `crates/formcraft-mcp`**: Unified CLI + MCP 2024-11-05 server.
+- **L2 `crates/formcraft-mcp`**: Unified CLI + MCP 2026-07-28 server.
 - **L3 `crates/formcraft-app`**: Native `eframe`/`egui 0.37` desktop workstation.
 
 ## Hard Rules
