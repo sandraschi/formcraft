@@ -160,10 +160,17 @@ impl FormCraftApp {
             lang_de: self.lang_de,
             file: vec![
                 Item::action(
-                    bookend::t(self.lang_de, "Northwind-Beispiel laden", "Load Northwind sample"),
+                    bookend::t(
+                        self.lang_de,
+                        "Northwind-Beispiel laden",
+                        "Load Northwind sample",
+                    ),
                     "app.sample",
                 ),
-                Item::action(bookend::t(self.lang_de, "Aktualisieren", "Refresh"), "app.refresh"),
+                Item::action(
+                    bookend::t(self.lang_de, "Aktualisieren", "Refresh"),
+                    "app.refresh",
+                ),
             ],
             view: vec![
                 Item::action(bookend::t(self.lang_de, "Formulare", "Forms"), "view.forms")
@@ -535,7 +542,11 @@ impl FormCraftApp {
             View::NpsAnalytics => {
                 ui.heading(format!(
                     "{} {}",
-                    bookend::t(self.lang_de, "NPS-Auswertung:", "NPS & Sentiment Scorecard:"),
+                    bookend::t(
+                        self.lang_de,
+                        "NPS-Auswertung:",
+                        "NPS & Sentiment Scorecard:"
+                    ),
                     self.selected_form.as_deref().unwrap_or(bookend::t(
                         self.lang_de,
                         "keines",
@@ -595,7 +606,11 @@ impl FormCraftApp {
                 }
             }
             View::BusSignals => {
-                ui.heading(bookend::t(self.lang_de, "FormCraft Bus-Dock", "FormCraft Bus Dock"));
+                ui.heading(bookend::t(
+                    self.lang_de,
+                    "FormCraft Bus-Dock",
+                    "FormCraft Bus Dock",
+                ));
                 ui.label(bookend::t(
                     self.lang_de,
                     "Ereignisse: `signal.negative` -> `gaincraft`",
