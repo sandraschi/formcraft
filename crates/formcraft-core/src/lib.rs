@@ -53,7 +53,38 @@ pub enum Command {
     RouteDetractors {
         form_id: String,
     },
+    RouteLeads {
+        form_id: String,
+    },
     InboxDrain,
+}
+
+/// First answer whose key (case-insensitive) is one of `keys`, as text.
+fn answer(answers: &Value, keys: &[&str]) -> Option<String> {
+    let m = answers.as_object()?;
+    keys.iter().find_map(|k| {
+        m.iter()
+            .find(|(name, _)| name.to_lowercase() == *k)
+            .and_then(|(_, v)| v.as_str())
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    })
+}
+
+fn answer_true(answers: &Value, keys: &[&str]) -> bool {
+    answers.as_object().is_some_and(|m| {
+        m.iter().any(|(name, v)| {
+            keys.contains(&name.to_lowercase().as_str())
+                && (v.as_bool() == Some(true)
+                    || v.as_str().is_some_and(|s| {
+                        matches!(
+                            s.trim().to_lowercase().as_str(),
+                            "yes" | "ja" | "true" | "on"
+                        )
+                    }))
+        })
+    })
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -126,6 +157,9 @@ impl Command {
                 form_id: s(a, "form_id")?.to_string(),
             },
             "form_route_detractors" => Command::RouteDetractors {
+                form_id: s(a, "form_id")?.to_string(),
+            },
+            "form_route_leads" => Command::RouteLeads {
                 form_id: s(a, "form_id")?.to_string(),
             },
             "form_inbox_drain" => Command::InboxDrain,
@@ -337,6 +371,42 @@ pub fn dispatch(cmd: &Command, ctx: &mut Ctx) -> Result<Value, String> {
             }
             Ok(json!({ "routed_detractors": routed_count }))
         }
+        Command::RouteLeads { form_id } => {
+            ctx.store.get_form(form_id).map_err(|e| e.to_string())?;
+            let responses = ctx
+                .store
+                .list_responses(form_id)
+                .map_err(|e| e.to_string())?;
+            let (mut routed, mut skipped) = (0usize, 0usize);
+            for r in responses {
+                if ctx.store.lead_routed(r.id).map_err(|e| e.to_string())? {
+                    continue;
+                }
+                let a = &r.answers;
+                let Some(email) = answer(a, &["email", "e-mail", "mail"]) else {
+                    skipped += 1;
+                    continue;
+                };
+                let payload = json!({
+                    "form": form_id,
+                    "response_id": r.id,
+                    "name": answer(a, &["name", "full_name", "person"]),
+                    "email": email,
+                    "company": answer(a, &["company", "firma", "organization", "organisation"]),
+                    "phone": answer(a, &["phone", "telefon", "tel"]),
+                    "message": answer(a, &["message", "nachricht", "comment", "kommentar"]),
+                    "consent": answer_true(a, &["consent", "einwilligung"]),
+                });
+                ctx.bus
+                    .emit(APP, "dealcraft", "form.submitted", payload)
+                    .map_err(|e| e.to_string())?;
+                ctx.store
+                    .mark_lead_routed(r.id)
+                    .map_err(|e| e.to_string())?;
+                routed += 1;
+            }
+            Ok(json!({ "routed_leads": routed, "skipped_without_email": skipped }))
+        }
         Command::InboxDrain => {
             let pending = ctx.bus.pending("formcraft").map_err(|e| e.to_string())?;
             let mut applied = 0usize;
@@ -429,6 +499,14 @@ pub fn tools() -> Vec<Value> {
             &["form_id"],
         ),
         tool(
+            "form_route_leads",
+            "Hand each not yet routed response that has an e-mail answer to dealcraft as a lead (form.submitted): name, e-mail, company, phone, message, consent",
+            json!({
+                "form_id": { "type": "string" }
+            }),
+            &["form_id"],
+        ),
+        tool(
             "form_inbox_drain",
             "Process pending incoming signals in the formcraft inbox",
             json!({}),
@@ -448,6 +526,64 @@ mod tests {
         assert!(estimate_sentiment("Sehr schlecht und kaputt") < -0.5);
         assert!(estimate_sentiment("Nicht schlecht, ganz gut") > 0.0);
         assert!(estimate_sentiment("Not bad, very helpful") > 0.0);
+    }
+
+    #[test]
+    fn route_leads_sends_each_contact_form_once() {
+        let dir = std::env::temp_dir().join(format!("formcraft-leads-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut ctx = Ctx {
+            store: Store::in_memory().unwrap(),
+            confinement: Confinement(None),
+            bus: Bus::new(dir.clone()),
+            actor: "test".to_string(),
+        };
+        dispatch(
+            &Command::FormDefine {
+                id: "kontakt".into(),
+                title: "Kontakt".into(),
+                description: String::new(),
+                schema: json!({ "name": "string", "email": "string" }),
+            },
+            &mut ctx,
+        )
+        .unwrap();
+        dispatch(
+            &Command::ResponsesImport {
+                form_id: "kontakt".into(),
+                responses: vec![
+                    NewResponse {
+                        account_id: None,
+                        answers: json!({ "name": "Joe Mocky", "E-Mail": "joe@mocky.example", "Firma": "Mocky Consulting OG", "Nachricht": "Bitte um Rückruf", "consent": true }),
+                        nps_score: None,
+                    },
+                    NewResponse {
+                        account_id: None,
+                        answers: json!({ "comment": "no address, stays here" }),
+                        nps_score: None,
+                    },
+                ],
+            },
+            &mut ctx,
+        )
+        .unwrap();
+        let cmd = Command::from_tool("form_route_leads", &json!({ "form_id": "kontakt" })).unwrap();
+        let r = dispatch(&cmd, &mut ctx).unwrap();
+        assert_eq!(r["routed_leads"], 1, "{r}");
+        assert_eq!(r["skipped_without_email"], 1, "{r}");
+        let again = dispatch(&cmd, &mut ctx).unwrap();
+        assert_eq!(again["routed_leads"], 0, "each response goes once");
+        let evs = ctx.bus.pending("dealcraft").unwrap();
+        assert_eq!(evs.len(), 1);
+        let p = &evs[0].payload;
+        assert_eq!(evs[0].kind, "form.submitted");
+        assert_eq!(p["form"], "kontakt");
+        assert_eq!(p["name"], "Joe Mocky");
+        assert_eq!(p["email"], "joe@mocky.example");
+        assert_eq!(p["company"], "Mocky Consulting OG");
+        assert_eq!(p["message"], "Bitte um Rückruf");
+        assert_eq!(p["consent"], true);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

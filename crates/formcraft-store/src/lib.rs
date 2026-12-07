@@ -111,6 +111,11 @@ impl Store {
                 form_id TEXT PRIMARY KEY REFERENCES forms(id) ON DELETE CASCADE,
                 token TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS lead_routed (
+                response_id INTEGER PRIMARY KEY REFERENCES responses(id) ON DELETE CASCADE,
+                routed_at TEXT NOT NULL
+            );
             "#,
         )?;
         self.ensure_submitter_net()?;
@@ -368,6 +373,25 @@ impl Store {
         Ok(list)
     }
 
+    /// Whether a response was already handed to dealcraft as a lead.
+    pub fn lead_routed(&self, response_id: i64) -> Result<bool, FormError> {
+        let n: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM lead_routed WHERE response_id = ?1",
+            params![response_id],
+            |r| r.get(0),
+        )?;
+        Ok(n > 0)
+    }
+
+    /// Remember that a response went to dealcraft (idempotent).
+    pub fn mark_lead_routed(&mut self, response_id: i64) -> Result<(), FormError> {
+        self.conn.execute(
+            "INSERT OR IGNORE INTO lead_routed (response_id, routed_at) VALUES (?1, datetime('now'))",
+            params![response_id],
+        )?;
+        Ok(())
+    }
+
     pub fn nps_report(&self, form_id: &str) -> Result<NpsReport, FormError> {
         let mut stmt = self.conn.prepare(
             r#"
@@ -464,6 +488,12 @@ mod tests {
             -0.7,
         )
         .unwrap();
+
+        assert!(!s.lead_routed(1).unwrap());
+        s.mark_lead_routed(1).unwrap();
+        s.mark_lead_routed(1).unwrap();
+        assert!(s.lead_routed(1).unwrap());
+        assert!(!s.lead_routed(2).unwrap());
 
         let report = s.nps_report("csat-2026").unwrap();
         assert_eq!(report.total_responses, 3);

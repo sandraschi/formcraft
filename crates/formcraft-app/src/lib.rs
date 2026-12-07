@@ -597,6 +597,31 @@ impl FormCraftApp {
                             }
                         }
                     }
+                    if ui
+                        .button(bookend::t(
+                            self.lang_de,
+                            "Anfragen als Leads an DealCraft",
+                            "Send enquiries to DealCraft as leads",
+                        ))
+                        .on_hover_text("responses with an e-mail answer, each once")
+                        .clicked()
+                    {
+                        if let Some(ref fid) = self.selected_form {
+                            self.status_msg = match dispatch(
+                                &Command::RouteLeads {
+                                    form_id: fid.clone(),
+                                },
+                                &mut self.ctx,
+                            ) {
+                                Ok(res) => format!(
+                                    "Sent {} leads to DealCraft ({} without e-mail skipped)",
+                                    res["routed_leads"].as_u64().unwrap_or(0),
+                                    res["skipped_without_email"].as_u64().unwrap_or(0)
+                                ),
+                                Err(e) => e,
+                            };
+                        }
+                    }
                 } else {
                     ui.label(bookend::t(
                         self.lang_de,
@@ -613,8 +638,8 @@ impl FormCraftApp {
                 ));
                 ui.label(bookend::t(
                     self.lang_de,
-                    "Ereignisse: `signal.negative` -> `gaincraft`",
-                    "Events emitted: `signal.negative` -> `gaincraft`",
+                    "Ereignisse: `signal.negative` -> `gaincraft`, `form.submitted` -> `dealcraft`",
+                    "Events emitted: `signal.negative` -> `gaincraft`, `form.submitted` -> `dealcraft`",
                 ));
                 if ui
                     .button(bookend::t(

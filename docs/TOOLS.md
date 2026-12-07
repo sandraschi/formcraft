@@ -14,4 +14,5 @@ FormCraft exposes 11 Model Context Protocol (MCP) tools over stdio JSON-RPC for 
 | `form_nps` | `form_id` | Calculates NPS, Promoters, Passives, Detractors, and sentiment. |
 | `form_report` | `form_id` | Comprehensive survey analytics rollup and distribution. |
 | `form_route_detractors`| `form_id` | Emits `signal.negative` bus events for low ratings or sentiment to `gaincraft`. |
+| `form_route_leads` | `form_id` | Emits `form.submitted` to `dealcraft` once per response with an e-mail answer (name, e-mail, company, phone, message, consent); dealcraft turns it into a lead. |
 | `form_inbox_drain` | none | Acknowledges and clears pending bus signals in `formcraft`. |

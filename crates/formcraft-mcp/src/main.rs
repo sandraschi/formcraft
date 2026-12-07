@@ -58,6 +58,8 @@ enum Cmd {
     Report { form_id: String },
     /// Route detractors and negative sentiment signals to gaincraft.
     RouteDetractors { form_id: String },
+    /// Hand responses with an e-mail answer to dealcraft as leads.
+    RouteLeads { form_id: String },
     /// Drain incoming bus signals.
     InboxDrain,
     /// Store the per-form collect token. The token is not printed back.
@@ -238,6 +240,7 @@ fn main() -> ExitCode {
         }
         Cmd::Report { form_id } => Command::FormReport { form_id },
         Cmd::RouteDetractors { form_id } => Command::RouteDetractors { form_id },
+        Cmd::RouteLeads { form_id } => Command::RouteLeads { form_id },
         Cmd::InboxDrain => Command::InboxDrain,
         Cmd::CollectToken { form_id, token } => {
             match ctx.store.set_collect_token(&form_id, &token) {

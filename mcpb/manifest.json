@@ -70,6 +70,10 @@
       "description": "Emit negative sentiment and detractor signals to gaincraft"
     },
     {
+      "name": "form_route_leads",
+      "description": "Hand responses with an e-mail answer to dealcraft as leads"
+    },
+    {
       "name": "form_inbox_drain",
       "description": "Process pending incoming signals in the formcraft inbox"
     }
