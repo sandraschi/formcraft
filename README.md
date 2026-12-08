@@ -53,3 +53,7 @@ A page posts JSON to `http://127.0.0.1:14133/v1/forms/nps-q4/responses`:
 ```
 
 Leave `company_website` empty. A value in that field is thrown away. The stored address is the /24 (IPv4) or /64 (IPv6), not the full address. The reply does not contain the token. Routing a detractor to GainCraft stays a separate command.
+
+## Product Requirements
+
+- [Product Requirements Document (PRD)](docs/PRD.md) — plain-language overview (Part 1) and engineering specification (Part 2).
