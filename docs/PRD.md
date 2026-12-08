@@ -1,5 +1,17 @@
 # FormCraft: Product Requirements Document
 
+## Part 1: What FormCraft Is (For Founders & Friends)
+
+Every small business needs simple ways to hear from customers — a contact form, an onboarding questionnaire, or a quick "how happy are you with us?" pulse check (often called a Net Promoter Score) — without handing visitor data to ad-tracking survey giants.
+
+**FormCraft** is a clean, privacy-respecting local form and feedback collector. You design simple forms, collect responses safely with built-in spam protection (invisible honeypot fields and truncated network addresses so visitors stay private), spot negative customer sentiment early, and pass important signals straight to your support and customer-health apps.
+
+**What FormCraft deliberately does not do:** It does not drop tracking cookies, sell survey responses, or expose an unprotected server to the public internet by default.
+
+---
+
+## Part 2: Engineering & Acceptance Specification
+
 Status 13 November 2026. NPS, the DE/EN lexicon, `signal.negative`, and `formcraft serve --port` exist and have tests. The collector listens on 127.0.0.1 only (registered port 14133). Each form needs its own token, a filled honeypot is discarded, and a stored address is a /24 or /64 prefix. The window has File, Edit, View, Window, and Help. View switches Forms, Responses, NPS, and Bus. The New, Open, Save, and Export rows below are still the target. Undo, cut, and the canvas items are on the menu and disabled.
 
 ## 1. Executive Summary
