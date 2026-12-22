@@ -1395,7 +1395,7 @@ dependencies = [
 
 [[package]]
 name = "formcraft-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "craft-biz",
  "craft-biz-ui",
@@ -1408,7 +1408,7 @@ dependencies = [
 
 [[package]]
 name = "formcraft-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "craft-biz",
@@ -1420,7 +1420,7 @@ dependencies = [
 
 [[package]]
 name = "formcraft-mcp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "craft-biz",
@@ -1431,7 +1431,7 @@ dependencies = [
 
 [[package]]
 name = "formcraft-store"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "craft-biz",

@@ -1,14 +1,25 @@
-# formcraft v0.1.0
+# FormCraft v0.2.0
 
-Local forms, responses, and NPS. Windows x64.
+**Pre-release**, because it has 6 automated tests, below our floor of 20, and the README has no Implemented / Partial / Planned feature matrix yet.
 
-## Downloads
-
-- `formcraft-app.exe`: the desktop window.
-- `formcraft.exe`: CLI and MCP server.
-- `formcraft-0.1.0-setup.exe`: per-user installer.
-- `formcraft-v0.1.0.mcpb`: MCP bundle.
+Changes since v0.1.0.
 
 ## What is new
 
-- `formcraft serve` listens on 127.0.0.1:14133 and stores responses. The stored address is truncated. A filled honeypot field is discarded.
+- Create a form, load a labelled sample and show the responses as CSV, all from the window.
+- Enquiries can go to dealcraft as leads (`form.submitted`).
+- The window follows the English / Deutsch switch.
+- Shared window library updated to craft-biz v0.3.7.
+- MIT and Apache-2.0 licence files; the source builds from a fresh clone, without a craft-biz checkout beside it.
+- Installer: asks you to close a running app before installing or uninstalling.
+
+## Downloads (Windows x64)
+
+- `formcraft-0.2.0-setup.exe`: installer for your user account, no admin rights needed.
+- `formcraft-app.exe`: the desktop window.
+- `formcraft.exe`: command line and MCP server.
+- `formcraft-v0.2.0.mcpb`: extension for Claude Desktop.
+- `formcraft-0.2.0-windows-x64-portable.zip`: the same programs in one folder.
+- `SHA256SUMS.txt`: checksums.
+
+The files are not code-signed. If Windows SmartScreen warns, choose More info > Run anyway.
