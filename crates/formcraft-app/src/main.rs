@@ -52,6 +52,9 @@ fn main() {
     let _ = eframe::run_native(
         "formcraft-app",
         native_options,
-        Box::new(|_cc| Ok(Box::new(app))),
+        Box::new(|cc| {
+            craft_biz_ui::theme::install_fonts(&cc.egui_ctx);
+            Ok(Box::new(app))
+        }),
     );
 }

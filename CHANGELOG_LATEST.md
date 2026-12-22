@@ -6,6 +6,7 @@ Changes since v0.1.0.
 
 ## What is new
 
+- Fixed: headings in the standalone window showed as empty boxes, because the window never loaded the shared fonts.
 - Create a form, load a labelled sample and show the responses as CSV, all from the window.
 - Enquiries can go to dealcraft as leads (`form.submitted`).
 - The window follows the English / Deutsch switch.
