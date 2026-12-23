@@ -56,4 +56,4 @@ Leave `company_website` empty. A value in that field is thrown away. The stored 
 
 ## Product Requirements
 
-- [Product Requirements Document (PRD)](docs/PRD.md) — plain-language overview (Part 1) and engineering specification (Part 2).
+- [Product Requirements Document (PRD)](docs/PRD.md) - plain-language overview (Part 1) and engineering specification (Part 2).

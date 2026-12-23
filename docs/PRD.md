@@ -2,7 +2,7 @@
 
 ## Part 1: What FormCraft Is (For Founders & Friends)
 
-Every small business needs simple ways to hear from customers — a contact form, an onboarding questionnaire, or a quick "how happy are you with us?" pulse check (often called a Net Promoter Score) — without handing visitor data to ad-tracking survey giants.
+Every small business needs simple ways to hear from customers - a contact form, an onboarding questionnaire, or a quick "how happy are you with us?" pulse check (often called a Net Promoter Score) - without handing visitor data to ad-tracking survey giants.
 
 **FormCraft** is a clean, privacy-respecting local form and feedback collector. You design simple forms, collect responses safely with built-in spam protection (invisible honeypot fields and truncated network addresses so visitors stay private), spot negative customer sentiment early, and pass important signals straight to your support and customer-health apps.
 
