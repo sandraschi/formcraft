@@ -6,3 +6,7 @@
 - **Checks on the shipped files**: checksums, MCP `initialize` and `tools/list`, window started and looked at. Silent install, start and uninstall; nothing left behind.
 - **Found by looking at the window, not by a test**: headings were empty boxes, because the standalone window never called `theme::install_fonts`; and the window never painted its background, so light mode was dark text on black. Both fixed before publishing.
 - **Result**: GitHub release v0.2.0; asset digests on GitHub match the local files.
+
+## 2026-12-24 - suite shell
+
+The window runs on the shared craft suite shell (`crates/formcraft-app/src/suite.rs`): rail, standard menus, Help Center, palette, signals dock, skins and the shared chat dock. `--classic` opens the earlier window. Checked with clippy, the workspace tests, `--smoke` and screenshots.

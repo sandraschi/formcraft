@@ -11,6 +11,8 @@ use formcraft_store::Store;
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
+pub mod suite;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FormView {
     Forms,
@@ -37,6 +39,9 @@ pub struct FormCraftApp {
     form_title: String,
     form_desc: String,
     export_csv: Option<String>,
+    /// On the suite shell: no own header row (the shell has the rail, the
+    /// menus and the status bar).
+    suite: bool,
 }
 
 pub fn default_db() -> PathBuf {
@@ -106,6 +111,7 @@ impl FormCraftApp {
             form_title: String::new(),
             form_desc: String::new(),
             export_csv: None,
+            suite: false,
         };
         app.reload();
         app
@@ -358,75 +364,77 @@ impl eframe::App for FormCraftApp {
 
 impl FormCraftApp {
     fn render_body(&mut self, ui: &mut egui::Ui, standalone: bool) {
-        ui.horizontal(|ui| {
-            ui.heading(
-                RichText::new("FormCraft Studio")
-                    .color(Color32::from_rgb(56, 189, 248))
-                    .strong(),
-            );
-            ui.separator();
-            if ui
-                .selectable_label(
-                    self.view == View::Forms,
-                    bookend::t(self.lang_de, "Formulare", "Forms"),
-                )
-                .clicked()
-            {
-                self.view = View::Forms;
-            }
-            if ui
-                .selectable_label(
-                    self.view == View::Responses,
-                    bookend::t(self.lang_de, "Antworten", "Responses"),
-                )
-                .clicked()
-            {
-                self.view = View::Responses;
-            }
-            if ui
-                .selectable_label(
-                    self.view == View::NpsAnalytics,
-                    bookend::t(self.lang_de, "NPS-Auswertung", "NPS Analytics"),
-                )
-                .clicked()
-            {
-                self.view = View::NpsAnalytics;
-            }
-            if ui
-                .selectable_label(
-                    self.view == View::BusSignals,
-                    bookend::t(self.lang_de, "Bus-Signale", "Bus Signals"),
-                )
-                .clicked()
-            {
-                self.view = View::BusSignals;
-            }
-            ui.separator();
-            if ui
-                .button(bookend::t(self.lang_de, "Aktualisieren", "Refresh"))
-                .clicked()
-            {
-                self.reload();
-            }
-            if standalone {
-                let theme_label = if self.dark {
-                    bookend::t(self.lang_de, "Helles Thema", "Light theme")
-                } else {
-                    bookend::t(self.lang_de, "Dunkles Thema", "Dark theme")
-                };
-                if ui.button(theme_label).clicked() {
-                    self.dark = !self.dark;
-                    theme::apply(ui.ctx(), self.dark);
+        if !self.suite {
+            ui.horizontal(|ui| {
+                ui.heading(
+                    RichText::new("FormCraft Studio")
+                        .color(Color32::from_rgb(56, 189, 248))
+                        .strong(),
+                );
+                ui.separator();
+                if ui
+                    .selectable_label(
+                        self.view == View::Forms,
+                        bookend::t(self.lang_de, "Formulare", "Forms"),
+                    )
+                    .clicked()
+                {
+                    self.view = View::Forms;
                 }
-            }
-            ui.label(
-                RichText::new(&self.status_msg)
-                    .monospace()
-                    .color(Color32::from_rgb(52, 211, 153)),
-            );
-        });
+                if ui
+                    .selectable_label(
+                        self.view == View::Responses,
+                        bookend::t(self.lang_de, "Antworten", "Responses"),
+                    )
+                    .clicked()
+                {
+                    self.view = View::Responses;
+                }
+                if ui
+                    .selectable_label(
+                        self.view == View::NpsAnalytics,
+                        bookend::t(self.lang_de, "NPS-Auswertung", "NPS Analytics"),
+                    )
+                    .clicked()
+                {
+                    self.view = View::NpsAnalytics;
+                }
+                if ui
+                    .selectable_label(
+                        self.view == View::BusSignals,
+                        bookend::t(self.lang_de, "Bus-Signale", "Bus Signals"),
+                    )
+                    .clicked()
+                {
+                    self.view = View::BusSignals;
+                }
+                ui.separator();
+                if ui
+                    .button(bookend::t(self.lang_de, "Aktualisieren", "Refresh"))
+                    .clicked()
+                {
+                    self.reload();
+                }
+                if standalone {
+                    let theme_label = if self.dark {
+                        bookend::t(self.lang_de, "Helles Thema", "Light theme")
+                    } else {
+                        bookend::t(self.lang_de, "Dunkles Thema", "Dark theme")
+                    };
+                    if ui.button(theme_label).clicked() {
+                        self.dark = !self.dark;
+                        theme::apply(ui.ctx(), self.dark);
+                    }
+                }
+                ui.label(
+                    RichText::new(&self.status_msg)
+                        .monospace()
+                        .color(Color32::from_rgb(52, 211, 153)),
+                );
+            });
 
-        ui.separator();
+            ui.separator();
+        }
 
         match self.view {
             View::Forms => {

@@ -1,4 +1,5 @@
-//! formcraft-app: Standalone binary entrypoint for FormCraft Studio.
+//! formcraft-app: the FormCraft window on the craft-biz-ui suite shell.
+//! `formcraft-app --classic` opens the earlier bookend window.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use craft_biz::bus::Bus;
@@ -11,6 +12,56 @@ use std::path::PathBuf;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
+    if !args.iter().any(|a| a == "--classic") {
+        suite_window(args);
+        return;
+    }
+    classic_window(args);
+}
+
+/// The standard craft window (suite shell).
+fn suite_window(raw: Vec<String>) {
+    use craft_biz_ui::app::{self, Args, Shell};
+    use formcraft_app::suite::{settings_file, FormSuite};
+    let args = match Args::parse_from(raw.into_iter().skip(1)) {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("{e}");
+            std::process::exit(if e == app::HELP { 0 } else { 2 });
+        }
+    };
+    let db = args.db.clone().unwrap_or_else(formcraft_app::default_db);
+    let suite = match FormSuite::open(db) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("formcraft-app: {e}");
+            std::process::exit(1);
+        }
+    };
+    let settings = settings_file();
+    if let Some(parent) = settings.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let mut sh = Shell::new(suite, Some(settings)).with_args(&args);
+    if args.smoke {
+        match sh.smoke() {
+            Ok(v) => {
+                println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+                std::process::exit(0);
+            }
+            Err(e) => {
+                eprintln!("smoke: {e}");
+                std::process::exit(1);
+            }
+        }
+    }
+    if let Err(e) = sh.run(args.size.or(Some((1200.0, 780.0)))) {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
+}
+
+fn classic_window(args: Vec<String>) {
     if args.iter().any(|a| a == "--smoke") {
         let store = match Store::in_memory() {
             Ok(s) => s,
