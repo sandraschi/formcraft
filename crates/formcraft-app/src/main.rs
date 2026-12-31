@@ -1,3 +1,4 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 //! formcraft-app: the FormCraft window on the craft-biz-ui suite shell.
 //! `formcraft-app --classic` opens the earlier bookend window.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
